@@ -1,0 +1,93 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: "Browser"
+        required: false
+        default: "chromium"
+        type: choice
+        options: [chromium, firefox, webkit]
+      suite:
+        description: "Test suite"
+        required: false
+        default: "all"
+        type: choice
+        options: [all, smoke, regression, login, cart]
+
+jobs:
+  test:
+    name: "${{ inputs.browser || 'chromium' }} / ${{ inputs.suite || 'all' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      BASE_URL: ${{ secrets.BASE_URL || 'https://www.saucedemo.com' }}
+      STANDARD_USER: ${{ secrets.STANDARD_USER || 'standard_user' }}
+      LOCKED_USER: ${{ secrets.LOCKED_USER || 'locked_out_user' }}
+      PASSWORD: ${{ secrets.PASSWORD || 'secret_sauce' }}
+      HEADLESS: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: playwright install --with-deps ${{ inputs.browser || 'chromium' }}
+
+      - name: Run tests
+        run: |
+          MARKER="${{ inputs.suite || 'all' }}"
+          if [ "$MARKER" = "all" ]; then
+            pytest
+          else
+            pytest -m "$MARKER"
+          fi
+
+      - name: Generate Allure report
+        if: always()
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: allure-results
+          allure_report: allure-report
+          allure_history: allure-history
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-${{ github.run_id }}
+          path: allure-report/
+          retention-days: 14
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-html-report-${{ github.run_id }}
+          path: reports/
+          retention-days: 14
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshots-${{ github.run_id }}
+          path: reports/screenshots/
+          retention-days: 7

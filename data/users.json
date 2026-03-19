@@ -1,0 +1,12 @@
+{
+  "valid_users": [
+    { "username": "standard_user", "password": "secret_sauce" },
+    { "username": "performance_glitch_user", "password": "secret_sauce" }
+  ],
+  "invalid_users": [
+    { "username": "wrong_user", "password": "wrong_pass" },
+    { "username": "", "password": "" },
+    { "username": "standard_user", "password": "wrong_pass" }
+  ],
+  "locked_user": { "username": "locked_out_user", "password": "secret_sauce" }
+}

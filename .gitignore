@@ -1,0 +1,19 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+reports/
+.DS_Store
+.idea/
+.vscode/
+*.egg-info/
+dist/
+build/
+node_modules/
+playwright/.local-browsers/
+allure-results/
+allure-report/
+
+# Project exclude paths
+/.venv/
